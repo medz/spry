@@ -1,17 +1,17 @@
 /// Public runtime surface for generated Spry clients.
 library;
 
-/// Re-exported Fetch-style headers type used by generated clients.
-export 'package:ht/ht.dart'
+/// HTTP types used by generated clients.
+export 'package:ht/ht.dart' show BodyInit, HttpMethod;
+export 'package:oxy/oxy.dart'
     show
-        BodyInit,
+        Client,
+        ClientOptions,
         Headers,
-        HttpMethod,
         Request,
-        RequestInit,
         Response,
+        StatusError,
         URLSearchParams;
-export 'package:oxy/oxy.dart' show Oxy, OxyConfig;
 
 /// Base runtime types for generated Spry clients.
 export 'src/client/base_client.dart';

@@ -1,9 +1,6 @@
-import 'dart:io';
-
 import 'package:coal/args.dart';
 import 'package:path/path.dart' as p;
-import 'package:spry/builder.dart'
-    show BuildConfig, GeneratedEntry, GeneratedEntryType, generate, scan;
+import 'package:spry/builder.dart' show BuildConfig, generate, scan;
 import 'package:spry/config.dart' show ClientConfig;
 import 'package:spry/src/builder/client_generator.dart'
     show
@@ -87,79 +84,27 @@ Future<ClientBuildResult> buildClientProject(
     reporter: reporter,
     rootDir: reporter == null ? null : effectiveConfig.rootDir,
   );
-  final generatedFileCount = await _writeClientOutput(
-    outputDir,
-    (reporter == null
-            ? generate(
-                observed,
-                effectiveConfig,
-                includeRuntime: false,
-                includeOpenApi: false,
-                includeClient: true,
-              )
-            : reportGeneratedEntries(
-                generate(
-                  observed,
-                  effectiveConfig,
-                  includeRuntime: false,
-                  includeOpenApi: false,
-                  includeClient: true,
-                ),
-                reporter,
-                rootDir: effectiveConfig.rootDir,
-              ))
-        .where((entry) => entry.type == GeneratedEntryType.clientSource),
+  final entries = generate(
+    observed,
     effectiveConfig,
+    includeRuntime: false,
+    includeOpenApi: false,
+  );
+  final result = await writeGeneratedFiles(
+    reporter == null
+        ? entries
+        : reportGeneratedEntries(
+            entries,
+            reporter,
+            rootDir: effectiveConfig.rootDir,
+          ),
+    effectiveConfig,
+    recreateOutputDir: false,
+    syncPublicDir: false,
   );
   return ClientBuildResult(
     pkgDir: pkgDir,
     outputDir: outputDir,
-    generatedFileCount: generatedFileCount,
+    generatedFileCount: result.generatedClientFileCount,
   );
-}
-
-Future<int> _writeClientOutput(
-  String outputDir,
-  Stream<GeneratedEntry> entries,
-  BuildConfig config,
-) async {
-  const subdirs = [
-    'routes',
-    'params',
-    'inputs',
-    'headers',
-    'queries',
-    'outputs',
-    'models',
-  ];
-  for (final name in subdirs) {
-    final dir = Directory(p.join(outputDir, name));
-    if (await dir.exists()) {
-      await dir.delete(recursive: true);
-    }
-  }
-
-  const barrelFiles = [
-    'routes.dart',
-    'params.dart',
-    'inputs.dart',
-    'headers.dart',
-    'queries.dart',
-    'outputs.dart',
-    'models.dart',
-  ];
-  for (final name in barrelFiles) {
-    final file = File(p.join(outputDir, name));
-    if (await file.exists()) {
-      await file.delete();
-    }
-  }
-
-  final result = await writeGeneratedFiles(
-    entries,
-    config,
-    recreateOutputDir: false,
-    syncPublicDir: false,
-  );
-  return result.generatedFileCount;
 }

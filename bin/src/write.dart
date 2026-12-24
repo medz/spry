@@ -1,8 +1,11 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:spry/builder.dart';
 import 'package:spry/config.dart';
+import 'package:spry/src/builder/client_generator.dart'
+    show clientSourceMarker, resolveClientOutputDir, resolveClientPkgDir;
 
 final class WriteGeneratedResult {
   const WriteGeneratedResult({
@@ -27,10 +30,13 @@ Future<WriteGeneratedResult> writeGeneratedFiles(
   final rootDir = p.normalize(p.absolute(config.rootDir));
   final outputPath = _resolveOutputDir(rootDir, config.outputDir);
   final outputDir = Directory(outputPath);
+  final client = config.client ?? ClientConfig();
+  final clientPkgDir = resolveClientPkgDir(config, client);
   if (recreateOutputDir) {
-    await _recreateOutputDir(outputDir);
+    await _recreateOutputDir(outputDir, clientPkgDir);
   }
 
+  final clientFiles = <String>{};
   var generatedFileCount = 0;
   var generatedClientFileCount = 0;
   final generatedSourcePaths = <String>[];
@@ -41,6 +47,9 @@ Future<WriteGeneratedResult> writeGeneratedFiles(
       outputDir.path,
       entry,
     );
+    if (entry.type == GeneratedEntryType.clientSource) {
+      clientFiles.add(targetPath);
+    }
     final target = File(targetPath);
     if (entry.writeIfMissing && await target.exists()) {
       continue;
@@ -63,6 +72,13 @@ Future<WriteGeneratedResult> writeGeneratedFiles(
         p.normalize(p.relative(targetPath, from: rootDir)),
       );
     }
+  }
+
+  if (config.client != null && clientFiles.isNotEmpty) {
+    await _removeStaleClientFiles(
+      Directory(resolveClientOutputDir(clientPkgDir, client)),
+      clientFiles,
+    );
   }
 
   if (syncPublicDir) {
@@ -130,19 +146,57 @@ String _resolveGeneratedEntryPath(
   );
 }
 
-Future<void> _recreateOutputDir(Directory outputDir) async {
-  if (await outputDir.exists()) {
-    await for (final entity in outputDir.list(
-      recursive: false,
-      followLinks: false,
-    )) {
-      if (p.basename(entity.path) == 'tools') {
-        continue;
-      }
+Future<void> _recreateOutputDir(
+  Directory outputDir,
+  String clientPkgDir,
+) async {
+  if (!await outputDir.exists()) {
+    await outputDir.create(recursive: true);
+    return;
+  }
+  if (p.equals(outputDir.path, clientPkgDir)) return;
+  await for (final entity in outputDir.list(followLinks: false)) {
+    if (p.basename(entity.path) == 'tools' ||
+        p.equals(entity.path, clientPkgDir)) {
+      continue;
+    }
+    if (entity is Directory && p.isWithin(entity.path, clientPkgDir)) {
+      await _recreateOutputDir(entity, clientPkgDir);
+    } else {
       await entity.delete(recursive: true);
     }
-  } else {
-    await outputDir.create(recursive: true);
+  }
+}
+
+Future<void> _removeStaleClientFiles(
+  Directory outputDir,
+  Set<String> current,
+) async {
+  const folders = {
+    'routes',
+    'params',
+    'inputs',
+    'headers',
+    'queries',
+    'outputs',
+    'models',
+  };
+  await for (final folder in outputDir.list(followLinks: false)) {
+    if (folder is! Directory || !folders.contains(p.basename(folder.path))) {
+      continue;
+    }
+    await for (final file in folder.list(recursive: true, followLinks: false)) {
+      if (file is! File ||
+          !file.path.endsWith('.dart') ||
+          current.contains(file.path)) {
+        continue;
+      }
+      final prefix = file.openRead(0, clientSourceMarker.length + 1);
+      final header = await latin1.decoder.bind(prefix).join();
+      if (header.trimRight() == clientSourceMarker) {
+        await file.delete();
+      }
+    }
   }
 }
 

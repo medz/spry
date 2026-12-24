@@ -4,7 +4,7 @@ import 'package:spry/websocket.dart';
 Request testRequest(String path, {String method = 'GET'}) {
   return Request(
     Uri.parse('https://example.com$path'),
-    RequestInit(method: HttpMethod.parse(method)),
+    RequestInit(method: method),
   );
 }
 

@@ -133,7 +133,7 @@ void main() {
 Request _request(String path, {String method = 'GET'}) {
   return Request(
     Uri.parse('https://example.com$path'),
-    RequestInit(method: HttpMethod.parse(method)),
+    RequestInit(method: method),
   );
 }
 

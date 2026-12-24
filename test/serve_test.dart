@@ -7,12 +7,14 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 import '../bin/src/serve.dart';
+import 'support/client_fixture.dart';
 
 void main() {
   group('runServe', () {
     test('MCP reports pending, failed and recovered build generations', () async {
       final root = await _copyFixture('no_hooks');
       addTearDown(() => root.delete(recursive: true));
+      await writeLocalSpryOverride(p.join(root.path, '.spry', 'client'));
       final port = await _freePort();
       await _writeMcpConfig(
         root,
@@ -75,6 +77,10 @@ void main() {
         await events.close();
       });
       await _waitUntil(() => out.toString().contains('MCP:'));
+      final pubspec = File(
+        p.join(root.path, '.spry', 'client', 'pubspec.yaml'),
+      );
+      expect(await pubspec.readAsString(), contains('spry:'));
       final initial =
           (await _callMcp(port, 'spry.get_project_info'))['build'] as Map;
       final first = initial['last_successful_generation'] as Map;

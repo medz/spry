@@ -42,7 +42,7 @@ final class Event {
   Headers get headers => request.headers;
 
   /// Request method.
-  String get method => request.method.value;
+  String get method => request.method;
 
   /// Request URL.
   final Uri url;

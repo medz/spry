@@ -116,7 +116,7 @@ cd ../server
 dart analyze
 ```
 
-Run these checks with Dart 3.10.0 as well as the current stable SDK. Response
+Run these checks with Dart 3.12.0 as well as the current stable SDK. Response
 handlers use explicit `Response.json(...)` so the minimum SDK analyzer selects
 the response factory unambiguously. Request-body decoding still uses
-`event.request.json()`. No SDK constraint or runtime behavior changes are needed.
+`event.request.json()`. The client example closes its Oxy transport after use.

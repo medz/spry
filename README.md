@@ -34,7 +34,7 @@ If you want a Dart server framework that stays close to the filesystem, keeps de
 
 ## Quick Start
 
-Install the package:
+Spry 8.7 requires Dart 3.12 or later. See the [migration guide](https://spry.medz.dev/migration#upgrade-to-v8-7) for request methods, body streams and generated clients.
 
 ```bash
 dart pub add spry
@@ -85,7 +85,7 @@ dart run spry serve
 
 ## AI Inspection
 
-Spry 8.6.0 includes local MCP inspection over stdio and opt-in loopback HTTP.
+Spry includes local MCP inspection over stdio and opt-in loopback HTTP.
 
 Run the MCP server from your project directory over stdio:
 

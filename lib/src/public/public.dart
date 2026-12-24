@@ -1,5 +1,4 @@
-import 'package:ht/ht.dart'
-    show Headers, HttpMethod, Request, Response, ResponseInit;
+import 'package:ht/ht.dart' show Headers, Request, Response, ResponseInit;
 import 'package:path/path.dart' as p;
 
 import '../../osrv.dart' show RequestContext;
@@ -15,7 +14,8 @@ Future<Response?> servePublicAsset(
   String? publicDir,
   Uri? requestUri,
 }) async {
-  if (request.method != HttpMethod.get && request.method != HttpMethod.head) {
+  final isHead = request.method == 'HEAD';
+  if (request.method != 'GET' && !isHead) {
     return null;
   }
 
@@ -32,7 +32,7 @@ Future<Response?> servePublicAsset(
       context,
       publicDir: root,
       relativePath: normalized,
-      includeBody: request.method != HttpMethod.head,
+      includeBody: !isHead,
       requestUri: uri,
     );
     if (asset == null) {
@@ -50,10 +50,7 @@ Future<Response?> servePublicAsset(
       headers: headers,
     );
 
-    if (request.method == HttpMethod.head) {
-      return Response(null, init);
-    }
-    return Response(asset.body, init);
+    return Response(isHead ? null : asset.body, init);
   }
 
   return null;

@@ -77,7 +77,7 @@ Request _request(
 }) {
   return Request(
     Uri.parse('https://example.com$path'),
-    RequestInit(method: HttpMethod.parse(method), headers: headers),
+    RequestInit(method: method, headers: headers),
   );
 }
 

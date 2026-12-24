@@ -287,12 +287,12 @@ Future<void> _startMcpInstance(
               'error': 'Unsupported MCP protocol version',
             }, ResponseInit(status: 400));
           }
-          if (event.request.method != HttpMethod.post) {
+          if (event.method != 'POST') {
             return Response(
               jsonEncode({
                 'error': 'Method Not Allowed',
                 'allowed': 'POST',
-                'received': event.request.method.value,
+                'received': event.method,
               }),
               ResponseInit(
                 status: 405,

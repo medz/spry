@@ -5,6 +5,50 @@ description: Migration notes for upgrading between major Spry releases and routi
 
 # Migration Guide
 
+## Upgrade to v8.7
+
+Use Dart 3.12 or later and set `spry: ^8.7.0` in your application. Spry now
+uses ht 0.6.2, osrv 0.7.0 and Oxy 0.7.3. Update any direct dependencies on these
+packages before running `dart pub get`.
+
+### Server requests
+
+Pass a string to `RequestInit.method` and read `request.method` directly.
+For example, a WebDAV handler can receive `PROPFIND` through a catch-all route.
+
+```dart
+final request = Request(
+  'https://example.com/items',
+  RequestInit(method: 'POST', body: 'hello'),
+);
+if (request.method == 'POST') {
+  print(await request.text());
+}
+```
+
+File names such as `index.post.dart`, route map keys such as `HttpMethod.post`
+and `event.method` keep their existing behavior. An enum passed to a request
+constructor needs its string value, for example `HttpMethod.post.value`.
+
+Read a body as a byte stream directly or call `body.stream()` instead of
+reading the old `body.stream` getter. On the Dart VM, `request.formData()`
+throws a `FormatException` if a multipart part uses `attachment` in place of
+`form-data`. Handle that exception at the upload boundary to return HTTP 400.
+
+### Generated clients
+
+Run `dart run spry build client` from the server project and resolve the
+generated package again. Update the SDK constraint in an existing client
+package to `^3.12.0`. The generator preserves hand-written package files.
+
+- `client.oxy` is now an Oxy `Client`. Use `ClientOptions` for custom clients.
+- Imports from `package:spry/client.dart` expose Oxy request and response
+  types. Use named arguments such as `Request('/items', method: 'POST')`
+  for manual client requests. Server handlers still use Fetch-style init objects
+  from `package:spry/spry.dart`.
+- Oxy continues to throw for non-2xx statuses. Catch `StatusError` for these
+  failures and call `await client.oxy.close()` when finished with the client.
+
 ## Upgrade to v8.2
 
 Spry 8.2 changes the generated output layout, renames the Dart runtime target,

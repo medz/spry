@@ -1,3 +1,55 @@
+## v8.7.0
+
+**[Migration guide](https://spry.medz.dev/migration#upgrade-to-v8-7)**
+
+### Highlights
+
+Spry 8.7 upgrades the HTTP runtime and generated clients. Dart uploads now reject
+attachment parts, and handlers can return a plain list of bytes without losing
+the intended status code.
+
+### Breaking Changes
+
+- Spry and generated clients require Dart 3.12 or later.
+- `Request.method` and `RequestInit.method` now use strings. Read a body as
+  a byte stream or call `body.stream()` in place of the old getter.
+- Generated clients use Oxy 0.7.3. The client entrypoint exports Oxy's
+  `Client`, `ClientOptions`, `Request` and `Response`. Client requests take
+  named arguments. Server handlers keep their Fetch-style constructors.
+
+### What's New
+
+#### HTTP and clients
+
+- With ht 0.6.2 and osrv 0.7.0, `request.formData()` on the Dart VM throws
+  `FormatException` for `Content-Disposition: attachment`. Filenames on
+  folded header lines are preserved. Responses accept
+  plain `List<int>` bodies, including empty lists. By [@medz](https://github.com/medz) in [ht #58](https://github.com/medz/ht/pull/58), [osrv #27](https://github.com/medz/osrv/pull/27) and [Oxy #85](https://github.com/medz/oxy/pull/85).
+- Extension methods such as `PROPFIND` reach catch-all handlers. Existing
+  `HttpMethod` route keys and the `HEAD` fallback to `GET` still work.
+- Generated clients no longer pull in a Patchwork build hook through Oxy.
+  Oxy reports non-2xx responses as `StatusError`. Call
+  `await client.oxy.close()` when the generated client is no longer needed.
+
+#### Development tools
+
+- Rebuilding a client preserves its pubspec and hand-written files. Both
+  build commands remove stale generated sources when routes disappear.
+- MCP inspection exposes the latest build attempt and last successful
+  generation in serve mode. By [@medz](https://github.com/medz) in [#205](https://github.com/medz/spry/pull/205).
+- Updated the client example to use explicit JSON response factories.
+  By [@medz](https://github.com/medz) in [#206](https://github.com/medz/spry/pull/206).
+
+### Migration note
+
+Update your SDK and dependency constraints, use `RequestInit(method: 'POST')`
+for manual requests and run `dart run spry build client` to regenerate any
+clients. See the [v8.7 migration guide](https://spry.medz.dev/migration#upgrade-to-v8-7).
+
+### Full Changelog
+
+[Compare v8.6.0 with v8.7.0](https://github.com/medz/spry/compare/v8.6.0...v8.7.0)
+
 ## v8.6.0
 
 **Migration guide**: Not required.

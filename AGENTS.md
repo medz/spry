@@ -60,7 +60,7 @@ Spry is intentionally explicit:
 - `lib/spry.dart`
   main framework export surface
 - `lib/app.dart`
-  smaller app-oriented export surface
+  deprecated alias for the main framework export surface
 - `lib/config.dart`
   `defineSpryConfig(...)` and target enums
 - `lib/builder.dart`
@@ -173,8 +173,9 @@ When changing route parsing behavior, always inspect:
 
 Spry currently aligns with:
 
-- `ht 0.3.x`
-- `osrv 0.6.x`
+- `ht 0.6.x`
+- `osrv 0.7.x`
+- `oxy 0.7.x` for generated clients
 - `roux 1.0.x`
 
 Important current expectations:
@@ -274,7 +275,7 @@ dart pub publish --dry-run
 
 ## Syntax Upgrade Guidance
 
-This repository targets `sdk: ^3.10.0`, so both of the following are available
+This repository targets `sdk: ^3.12.0`, so both of the following are available
 and should be preferred where they improve clarity:
 
 - Dart 3.8+ collection null-aware elements

@@ -51,6 +51,39 @@ void main() {
       expect(response.headers.get('content-type'), contains('text/plain'));
     });
 
+    test('rejects an attachment in a multipart form', () async {
+      final app = Spry(
+        routes: {
+          '/upload': {
+            HttpMethod.post: (event) async {
+              try {
+                await event.request.formData();
+                return Response();
+              } on FormatException {
+                return Response(const <int>[], const ResponseInit(status: 400));
+              }
+            },
+          },
+        },
+      );
+      final request = Request(
+        'https://example.com/upload',
+        RequestInit(
+          method: 'POST',
+          headers: {'content-type': 'multipart/form-data; boundary=X'},
+          body:
+              '--X\r\n'
+              'Content-Disposition: attachment; name="file"; filename="a.txt"\r\n'
+              '\r\nhello\r\n--X--\r\n',
+        ),
+      );
+
+      final response = await app.fetch(request, _context());
+
+      expect(response.status, 400);
+      expect(await response.bytes(), isEmpty);
+    });
+
     test('serves public assets before route handlers', () async {
       final root = await io.Directory.systemTemp.createTemp(
         'spry_public_test_',
@@ -160,14 +193,29 @@ void main() {
       expect(await response.text(), 'docs/api/event');
     });
 
-    test('uses fallback when no route matches', () async {
-      final app = Spry(fallback: {null: (_) => _textResponse('fallback')});
+    test(
+      'fallback uses GET for HEAD and preserves extension methods',
+      () async {
+        final app = Spry(
+          fallback: {
+            HttpMethod.get: (_) => _textResponse('read'),
+            null: (event) => _textResponse(event.method),
+          },
+        );
 
-      final response = await app.fetch(_request('/missing'), _context());
+        final head = await app.fetch(
+          _request('/missing', method: 'HEAD'),
+          _context(),
+        );
+        final custom = await app.fetch(
+          _request('/missing', method: 'PROPFIND'),
+          _context(),
+        );
 
-      expect(response.status, 200);
-      expect(await response.text(), 'fallback');
-    });
+        expect(await head.text(), 'read');
+        expect(await custom.text(), 'PROPFIND');
+      },
+    );
 
     test('returns 404 when no route or fallback matches', () async {
       final app = Spry();
@@ -400,7 +448,7 @@ void main() {
 Request _request(String path, {String method = 'GET'}) {
   return Request(
     Uri.parse('https://example.com$path'),
-    RequestInit(method: HttpMethod.parse(method)),
+    RequestInit(method: method),
   );
 }
 

@@ -1,7 +1,6 @@
 import 'dart:async';
 
-import 'package:ht/ht.dart' show Headers;
-import 'package:oxy/oxy.dart' show Oxy;
+import 'package:oxy/oxy.dart' show Client, Headers;
 
 /// Minimal runtime base for generated Spry clients.
 abstract class BaseSpryClient {
@@ -15,7 +14,9 @@ abstract class BaseSpryClient {
   Headers? get globalHeaders => null;
 
   /// Shared oxy runtime used by generated route helpers.
-  late final oxy = Oxy(.new(baseUrl: endpoint, defaultHeaders: globalHeaders));
+  late final oxy = Client(
+    .new(baseUrl: endpoint, defaultHeaders: globalHeaders),
+  );
 
   /// Optional runtime headers provider evaluated per request.
   final FutureOr<Headers> Function()? headers;

@@ -71,6 +71,11 @@ Use them like this:
 - `spry build` builds the app and also builds the client when `client` is configured
 - `spry build client` only builds the client artifact
 
+Both commands preserve the client package and remove stale, marked Spry
+sources when routes disappear. Keep hand-written files at distinct paths.
+Spry overwrites the files it generates, including `lib/client.dart` and
+the route and model libraries.
+
 Client generation does **not** depend on OpenAPI artifact output.
 
 In other words, this is valid:
@@ -186,6 +191,11 @@ The generated runtime keeps fetch-like escape hatches in the same call signature
 - `query` for request-level query overrides
 
 `body` still wins over `data`.
+
+Spry 8.7 uses Oxy's `Client` to send generated requests. Reuse the client across
+requests, then close its transport with `await client.oxy.close()`. Raw results
+and `toResponse()` expose Oxy responses. A non-2xx status throws a
+`StatusError`, available from `package:spry/client.dart`.
 
 ## OpenAPI enhancement
 

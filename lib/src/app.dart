@@ -43,6 +43,10 @@ final class Spry {
   /// Error handler router.
   final Router<ErrorHandler> errors;
 
+  static final _methods = {
+    for (final method in HttpMethod.values) method.value: method,
+  };
+
   /// Optional fallback handlers.
   final RouteHandlers? fallback;
 
@@ -69,14 +73,16 @@ final class Spry {
     }
     final path = requestUri.path;
     final method = request.method;
-    final handlerMatch = matchHandler(router, path, method.value);
-    final fallbackHandler = switch (method) {
-      HttpMethod.head =>
-        fallback?[HttpMethod.head] ??
-            fallback?[HttpMethod.get] ??
-            fallback?[null],
-      _ => fallback?[method] ?? fallback?[null],
-    };
+    final handlerMatch = matchHandler(router, path, method);
+    final handler =
+        handlerMatch?.data ??
+        switch (method) {
+          'HEAD' =>
+            fallback?[HttpMethod.head] ??
+                fallback?[HttpMethod.get] ??
+                fallback?[null],
+          _ => fallback?[_methods[method]] ?? fallback?[null],
+        };
     final event = Event(
       app: this,
       request: request,
@@ -86,11 +92,10 @@ final class Spry {
     );
 
     Future<Response> runRouteHandler() async {
-      if (handlerMatch == null && fallbackHandler == null) {
-        throw NotFoundError(method: method.value, path: path);
+      if (handler == null) {
+        throw NotFoundError(method: method, path: path);
       }
 
-      final handler = handlerMatch?.data ?? fallbackHandler!;
       return await handler(event);
     }
 
@@ -103,7 +108,7 @@ final class Spry {
 
         for (final RouteMatch(data: errorHandler)
             in errors
-                .findAll(path, method: method.value, includeAny: true)
+                .findAll(path, method: method, includeAny: true)
                 .reversed) {
           try {
             return await errorHandler(currentError, currentStackTrace, event);
@@ -124,7 +129,7 @@ final class Spry {
     Next next = runErrorHandlers;
     for (final RouteMatch(data: currentMiddleware)
         in middleware
-            .findAll(path, method: method.value, includeAny: true)
+            .findAll(path, method: method, includeAny: true)
             .reversed) {
       final previous = next;
       next = () async => await currentMiddleware(event, previous);
